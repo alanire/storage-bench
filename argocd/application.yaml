@@ -1,0 +1,50 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: storage-benchmark
+  namespace: openshift-gitops
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  source:
+    # UPDATE THIS: Your git repo URL
+    repoURL: https://github.com/YOUR_ORG/storage-benchmark.git
+    targetRevision: main
+    path: helm/storage-benchmark
+
+    helm:
+      valueFiles:
+        - values.yaml
+      # Override values here or use a separate values file
+      parameters:
+        - name: image.repository
+          value: "registry.example.com/storage-benchmark"
+        - name: image.tag
+          value: "latest"
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: storage-benchmark
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+
+  ignoreDifferences:
+    # SCC users field is mutated by OpenShift
+    - group: security.openshift.io
+      kind: SecurityContextConstraints
+      jsonPointers:
+        - /users
+    # Route status is managed by the router
+    - group: route.openshift.io
+      kind: Route
+      jsonPointers:
+        - /status

@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  storage-benchmark:
+    build: .
+    container_name: storage-benchmark
+    privileged: true
+    network_mode: host
+    volumes:
+      # Mount points for storage testing
+      - /mnt/nfs-test:/mnt/nfs-test:shared
+      - /mnt/s3-test:/mnt/s3-test:shared
+      - /mnt/pvc:/mnt/pvc:shared
+      # Persist results
+      - ./results:/tmp/benchmark-results
+      # For block device access
+      - /dev:/dev
+    cap_add:
+      - SYS_ADMIN
+    devices:
+      - /dev/fuse
+    security_opt:
+      - apparmor:unconfined
+    environment:
+      - PORT=3001
+      - FIO_JOBS_DIR=/app/fio-jobs
+      - RESULTS_DIR=/tmp/benchmark-results
+    restart: unless-stopped

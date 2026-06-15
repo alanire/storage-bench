@@ -1,0 +1,40 @@
+# S3 via mountpoint-s3 or s3fs
+# Mount first, then point directory= at mount point
+
+[global]
+ioengine=libaio
+direct=0
+# S3 FUSE mounts don't support O_DIRECT well
+time_based
+runtime=60
+group_reporting
+numjobs=4
+directory=${S3_MOUNT_POINT}
+
+[s3-seq-write-1m]
+rw=write
+bs=1M
+filesize=256M
+iodepth=8
+stonewall
+
+[s3-seq-read-1m]
+rw=read
+bs=1M
+filesize=256M
+iodepth=8
+stonewall
+
+[s3-seq-write-64m]
+rw=write
+bs=64M
+filesize=1G
+iodepth=4
+stonewall
+
+[s3-seq-read-64m]
+rw=read
+bs=64M
+filesize=1G
+iodepth=4
+stonewall

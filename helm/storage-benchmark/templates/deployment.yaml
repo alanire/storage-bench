@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "storage-benchmark.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "storage-benchmark.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "storage-benchmark.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "storage-benchmark.selectorLabels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "storage-benchmark.serviceAccountName" . }}
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
+        fsGroup: 0
+      containers:
+        - name: storage-benchmark
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            privileged: true
+            capabilities:
+              add:
+                - SYS_ADMIN
+                - NET_ADMIN
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          env:
+            {{- range $key, $value := .Values.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: nfs-mount
+              mountPath: {{ .Values.mountPoints.nfs }}
+              mountPropagation: Bidirectional
+            - name: s3-mount
+              mountPath: {{ .Values.mountPoints.s3 }}
+              mountPropagation: Bidirectional
+            - name: pvc-mount
+              mountPath: {{ .Values.mountPoints.pvc }}
+              mountPropagation: Bidirectional
+            - name: dev
+              mountPath: /dev
+            - name: results
+              mountPath: /tmp/benchmark-results
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      volumes:
+        - name: nfs-mount
+          emptyDir: {}
+        - name: s3-mount
+          emptyDir: {}
+        - name: pvc-mount
+          emptyDir: {}
+        - name: dev
+          hostPath:
+            path: /dev
+            type: Directory
+        - name: results
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "storage-benchmark.fullname" . }}-results
+          {{- else }}
+          emptyDir: {}
+          {{- end }}

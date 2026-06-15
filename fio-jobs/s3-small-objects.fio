@@ -1,0 +1,28 @@
+# Small object workload - tests metadata overhead
+# Pure FlashBlade handles this well but worth measuring
+
+[global]
+ioengine=libaio
+direct=0
+time_based
+runtime=60
+group_reporting
+directory=${S3_MOUNT_POINT}
+
+[small-objects-4k]
+rw=write
+bs=4k
+filesize=4k
+nrfiles=1000
+numjobs=8
+iodepth=1
+stonewall
+
+[small-objects-read-4k]
+rw=read
+bs=4k
+filesize=4k
+nrfiles=1000
+numjobs=8
+iodepth=1
+stonewall

@@ -1,0 +1,14 @@
+apiVersion: v2
+name: storage-benchmark
+description: NFS, S3, and Block storage benchmarking toolkit
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - storage
+  - benchmark
+  - nfs
+  - s3
+  - fio
+maintainers:
+  - name: Platform Team

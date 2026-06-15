@@ -1,0 +1,64 @@
+# Storage Benchmark Helm Values
+
+image:
+  repository: registry.example.com/storage-benchmark
+  tag: latest
+  pullPolicy: Always
+
+# Node selector - label your benchmark node with nfs-benchmark=true
+nodeSelector:
+  nfs-benchmark: "true"
+
+# Resource limits
+resources:
+  limits:
+    cpu: "4"
+    memory: 8Gi
+  requests:
+    cpu: "1"
+    memory: 2Gi
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 3001
+
+# OpenShift Route
+route:
+  enabled: true
+  host: ""  # Leave empty for auto-generated
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+
+# Ingress (for non-OpenShift K8s)
+ingress:
+  enabled: false
+  className: nginx
+  hosts:
+    - host: storage-benchmark.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+
+# Security Context Constraints (OpenShift)
+scc:
+  create: true
+
+# PVC for persisting results
+persistence:
+  enabled: true
+  size: 10Gi
+  storageClassName: ""  # Use default
+
+# Mount points for testing
+mountPoints:
+  nfs: /mnt/nfs-test
+  s3: /mnt/s3-test
+  pvc: /mnt/pvc
+
+# Environment variables
+env:
+  PORT: "3001"
+  FIO_JOBS_DIR: /app/fio-jobs
+  RESULTS_DIR: /tmp/benchmark-results

@@ -1,0 +1,35 @@
+# Latency-focused tests for FC/block
+# Lower queue depth to measure true latency
+
+[global]
+ioengine=libaio
+direct=1
+time_based
+runtime=30
+group_reporting
+percentile_list=50:90:95:99:99.9:99.99
+
+[latency-read-4k]
+rw=randread
+bs=4k
+iodepth=1
+numjobs=1
+filename=${BLOCK_DEVICE}
+stonewall
+
+[latency-write-4k]
+rw=randwrite
+bs=4k
+iodepth=1
+numjobs=1
+filename=${BLOCK_DEVICE}
+stonewall
+
+[latency-read-sync]
+rw=randread
+bs=4k
+iodepth=1
+numjobs=1
+sync=1
+filename=${BLOCK_DEVICE}
+stonewall
